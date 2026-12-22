@@ -1,42 +1,71 @@
-# CommLab — Baseband PHY & OFDM Signal Analyzer (REV 2.0)
+# CommLab — Baseband PHY & OFDM Signal Analyzer (REV 3.0)
 
-Zero-hardware, software-only **Digital Modulation, FEC, RF Impairment & OFDM Signal Analyzer** built with **Python (`NumPy` + `SciPy`)**, **FastAPI**, and zero-dependency high-DPI **HTML5 Canvas** plots styled like a benchtop signal analyzer.
+[![CI](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-e5a93b)
+
+Zero-hardware, software-only **Digital Modulation, FEC, Pulse Shaping, RF Link Budget & OFDM Signal Analyzer** built with **Python (`NumPy` + `SciPy`)**, **FastAPI**, and zero-dependency high-DPI **HTML5 Canvas** plots styled after a benchtop signal analyzer.
+
+---
+
+## Screenshots
+
+### 1. I/Q Constellation, Welch PSD & LS-Pilot OFDM Channel Estimation
+![I/Q Constellation, Welch PSD and LS-Pilot OFDM](docs/screenshots/iq_ofdm_pilot.png)
+
+### 2. RRC Pulse Shaping, Eye Diagram & Nyquist Impulse Response
+![RRC Pulse Shaping and Eye Diagram](docs/screenshots/eye_rrc.png)
+
+### 3. BER vs Eb/N0 Waterfall — Hard vs Soft-Decision LLR Viterbi
+![BER Waterfall comparing Hard and Soft Viterbi](docs/screenshots/ber_viterbi.png)
+
+### 4. Oversampled OFDM PAPR CCDF (Unclipped vs Amplitude-Clipped)
+![OFDM PAPR CCDF](docs/screenshots/ofdm_papr.png)
+
+### 5. Friis / FSPL RF Link Budget & Range Margin Analyzer
+![RF Link Budget Calculator](docs/screenshots/link_budget.png)
 
 ---
 
 ## Key Capabilities
 
-- **Gray-Coded Modulations ($E_s = 1$):** `BPSK`, `QPSK`, `16-QAM`, and `64-QAM` normalized to unit average symbol energy.
+- **Gray-Coded Modulations ($E_s = 1$):** `BPSK`, `QPSK`, `16-QAM`, and `64-QAM` normalized to unit symbol energy.
 - **Forward Error Correction & Interleaving:**
-  - **Uncoded** baseline (`R = 1.00`).
   - **Systematic Hamming `(7,4)`** with syndrome single-bit error correction (`R = 4/7`).
-  - **Convolutional `(2,1,3)` `[7,5]₈`** with 2 zero tail bits and hard-decision tail-terminated **Viterbi decoder** (`R = 1/2`).
-  - **Block Matrix Bit Interleaver** (`16` columns) for burst-error dispersion.
+  - **Convolutional `(2,1,3)` `[7,5]₈`** with **Hard-Decision** and **Max-Log-MAP CSI-Weighted Soft-Decision LLR Viterbi** decoding (`R = 1/2`).
+  - **16-Column Block Matrix Interleaver** preserving both bit and `float64` LLR precision.
+- **RRC Pulse Shaping & Eye Diagram:** Root-Raised Cosine TX/RX matched filtering (`α = 0.10–1.00`, `sps = 4/8/12`, `span = 6/8/10 T`), matched vs unmatched ISI eye closure toggle, impulse response overlay, and shaped Welch PSD.
 - **Wireless Channel Models & RF Impairments:**
-  - **AWGN** with exact $E_b/N_0 \rightarrow E_s/N_0$ scaling accounting for modulation order and code rate.
-  - **Flat Rayleigh Fading** ($\mathcal{CN}(0,1)$) with coherent CSI equalization.
-  - **5-Tap Multipath OFDM** (`N = 64, 128, 256`, adjustable Cyclic Prefix `0–32`, **MMSE / ZF** 1-tap equalizer, automatic **ISI warning** when `CP < 4`).
+  - **AWGN**, **Flat Rayleigh Fading**, and **5-Tap Multipath OFDM** (`N = 64/128/256`, adjustable Cyclic Prefix + automatic **ISI warning**, **MMSE / ZF** 1-tap equalizer).
+  - **Comb LS-Pilot Linear Channel Estimation** (`pilot_spacing = 4/8/16`) overlaying true `|H(k)|` vs estimated `|Ĥ(k)|` with **NMSE (dB)** and pilot overhead tracking.
   - **Normalized CFO** ($\Delta f / f_s \in [-0.02, +0.02]$) and **LO Phase Noise** (`0–12°` RMS).
-- **5 Interactive Analyzer Modes:**
-  1. **IQ / PSD** — I/Q constellation (unit circle, crosshair cursor readout, PNG export), **Welch PSD (dB/Hz)**, and OFDM **`|x[n]|` / `|H(k)|`** split/single view.
-  2. **BER / Compare** — Monte-Carlo log-scale waterfall (**Theory vs Uncoded vs Hamming (7,4) vs Viterbi K=3**) + **4-Modulation Proakis Comparison** + CSV & PNG export.
-  3. **OFDM PAPR** — Zero-padded **oversampled CCDF** (`1×–8×`) comparing unclipped vs soft-clipped OFDM (`mean`, `P99`, `max`, `clipped max` dB) + CSV & PNG export.
-  4. **Text Link** — End-to-end UTF-8 frame TX/RX with 192-bit byte-aligned error diff matrix and FEC correction count.
-  5. **Image Link** — SMPTE-inspired `64×64` RGB calibration test pattern (or custom upload up to 4 MB) with **PSNR (dB)**, **BER**, and side-by-side pixelated TX/RX viewports.
+- **RF Link Budget Calculator:** Free-Space Path Loss (Friis), EIRP, Boltzmann thermal noise floor ($k_B T B + \text{NF}$), required $E_b/N_0$ via analytical bisection, link margin, max range, and **`APPLY Eb/N0 → LAB`** integration.
+- **Diagnostics & Exports:** Proakis 4-modulation comparison, zero-padded oversampled **OFDM PAPR CCDF**, end-to-end **UTF-8 text** (192-bit error matrix) & **RGB image** (`PSNR`/`BER`) links, hover crosshairs, **PNG plot export**, and **CSV telemetry export**.
 
 ---
 
-## Quick Start
+## Verified Benchmark Highlights
+
+Measured locally with `python tests/test_dsp_engine.py`:
+
+- **Soft LLR vs Hard Viterbi (`QPSK`, AWGN, `4 dB Eb/N0`):** Uncoded `1.28e-2` → Hard Viterbi `8.33e-3` → **Soft LLR Viterbi `3.33e-4`** (`25×` lower BER vs hard decision).
+- **LS-Pilot OFDM Estimation NMSE (`16-QAM`, `25 dB`):** `pilot_spacing=16` (`-11.11 dB`) → `pilot_spacing=4` (**`-28.58 dB`**).
+- **RRC Eye Diagram (`QPSK`, `α=0.35`, `sps=8`, `25 dB`):** Matched RC (`96.0%` opening, `2.06%` EVM) vs Unmatched (`30.9%` opening, `61.87%` EVM) in **`5.8 ms`**.
+- **Full BER Sweep (`24k bits`, 5 pts, Hamming + Hard + Soft Viterbi):** **`130.2 ms`**.
+
+---
+
+## Quick Start (Local)
 
 ```bash
-cd comm-sim
 pip install -r requirements.txt
 uvicorn app:app --reload --port 8000
 ```
 
 Open **`http://127.0.0.1:8000/`**.
 
-### Run Validation & Benchmark Suite
+### Run Validation Suite
 
 ```bash
 python tests/test_dsp_engine.py
@@ -44,17 +73,18 @@ python tests/test_dsp_engine.py
 
 ---
 
-## Architecture
+## Live Deployment Options
 
-- [`dsp_engine.py`](dsp_engine.py) — Vectorized baseband PHY, FEC (Hamming + Viterbi), interleaver, RF impairment models, Welch PSD, PAPR CCDF, and TX/RX pipelines.
-- [`app.py`](app.py) — FastAPI REST server (v2.0.0) with strict Pydantic input validation.
-- [`static/index.html`](static/index.html), [`static/style.css`](static/style.css), [`static/app.js`](static/app.js) — Zero-CDN benchtop analyzer UI with high-DPI canvas rendering, crosshair readouts, PNG plot snapshots, and CSV telemetry exports.
-- [`tests/test_dsp_engine.py`](tests/test_dsp_engine.py) — Unit, analytical-match, RF impairment, and FastAPI endpoint validation tests.
+This repo ships ready-to-deploy configs:
+
+- **Render (Free Web Service):** Connect repo → Render detects [`render.yaml`](render.yaml) automatically (health check: `/api/health`).
+- **Docker / Railway / Hugging Face Spaces:** Build with the included [`Dockerfile`](Dockerfile) (`PORT` env supported).
+- **Procfile hosts:** Uses [`Procfile`](Procfile) (`uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}`).
 
 ---
 
 ## Resume Bullet Points (ENTC)
 
-- Engineered **CommLab**, a software-only baseband PHY & OFDM signal analyzer (`NumPy`, `SciPy`, `FastAPI`, HTML5 Canvas) supporting Gray-coded **BPSK/QPSK/16-QAM/64-QAM**, **AWGN**, flat **Rayleigh fading**, and **5-tap multipath OFDM** (`MMSE/ZF`, cyclic prefix ISI diagnostics, CFO & LO phase noise).
-- Implemented **Hamming `(7,4)`** syndrome decoding, **rate-1/2 K=3 `[7,5]₈` convolutional coding with hard-decision Viterbi decoding**, and a **16-column block interleaver**, validating Monte-Carlo **BER vs. $E_b/N_0$** sweeps against closed-form analytical bounds.
-- Built **Welch PSD (dB/Hz)** estimation, zero-padded **oversampled OFDM PAPR CCDF** clipping analysis, **Proakis 4-modulation comparisons**, and end-to-end **UTF-8 text / RGB image (`PSNR`/`BER`)** pipelines with PNG/CSV exports and automated tests.
+- Engineered **CommLab**, a software-only baseband PHY & OFDM signal analyzer (`NumPy`, `SciPy`, `FastAPI`, HTML5 Canvas) modeling Gray-coded **BPSK/QPSK/16-QAM/64-QAM**, **AWGN**, flat **Rayleigh fading**, and **5-tap multipath OFDM** (`MMSE/ZF`, comb **LS-pilot linear estimation**, CP ISI diagnostics, CFO & LO phase noise).
+- Implemented **Hamming `(7,4)`**, **K=3 `[7,5]₈` Hard-Decision & CSI-weighted Max-Log-MAP Soft-Decision LLR Viterbi** decoding with a float-preserving **16-column block interleaver**, achieving `25×` lower BER vs hard decision at `4 dB Eb/N0` on AWGN (`QPSK`).
+- Built **RRC pulse shaping + eye diagram** analysis, zero-padded **oversampled OFDM PAPR CCDF** clipping, a **Friis/FSPL RF link budget calculator**, and automated **GitHub Actions CI** with Docker/Render deployment configs.

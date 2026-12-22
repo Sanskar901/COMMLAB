@@ -11,16 +11,18 @@
     <div class="brand">
       <span class="model-id">COMMLAB</span>
       <span class="model-sep"></span>
-      <span class="model-sub">BB-PHY / OFDM ANALYZER</span>
-      <span class="rev-tag">REV 2.0</span>
+      <span class="model-sub">BB-PHY / OFDM</span>
+      <span class="rev-tag">REV 3.0</span>
       <span class="active-cfg" id="header-cfg">QPSK · AWGN · NONE · 10.0 dB</span>
     </div>
     <nav class="tabs" role="tablist" aria-label="Analyzer modes">
       <button type="button" class="tab active" data-tab="iq" role="tab" aria-selected="true">IQ / PSD</button>
-      <button type="button" class="tab" data-tab="ber" role="tab" aria-selected="false">BER / COMPARE</button>
+      <button type="button" class="tab" data-tab="eye" role="tab" aria-selected="false">EYE / RRC</button>
+      <button type="button" class="tab" data-tab="ber" role="tab" aria-selected="false">BER / CMP</button>
       <button type="button" class="tab" data-tab="papr" role="tab" aria-selected="false">OFDM PAPR</button>
-      <button type="button" class="tab" data-tab="text" role="tab" aria-selected="false">TEXT LINK</button>
-      <button type="button" class="tab" data-tab="image" role="tab" aria-selected="false">IMAGE LINK</button>
+      <button type="button" class="tab" data-tab="budget" role="tab" aria-selected="false">LINK BUDGET</button>
+      <button type="button" class="tab" data-tab="text" role="tab" aria-selected="false">TEXT</button>
+      <button type="button" class="tab" data-tab="image" role="tab" aria-selected="false">IMAGE</button>
     </nav>
   </header>
 
@@ -57,10 +59,11 @@
           <span>FEC CODING</span>
           <span class="sec-val" id="rail-rate">R=1.00</span>
         </div>
-        <div class="seg-grid seg-3" id="fec-group" role="group" aria-label="Forward error correction">
+        <div class="seg-grid seg-2" id="fec-group" role="group" aria-label="Forward error correction">
           <button type="button" class="seg active" data-val="NONE">NONE</button>
           <button type="button" class="seg" data-val="HAMMING74">HAM 7,4</button>
-          <button type="button" class="seg" data-val="CONV_VITERBI">VIT K=3</button>
+          <button type="button" class="seg" data-val="CONV_VITERBI">VIT HARD</button>
+          <button type="button" class="seg" data-val="CONV_VITERBI_SOFT">VIT SOFT</button>
         </div>
         <label class="check-row" for="intl-toggle">
           <input id="intl-toggle" type="checkbox" />
@@ -98,7 +101,7 @@
 
       <div class="rail-sec ofdm-sec disabled" id="ofdm-sec">
         <div class="sec-hdr">
-          <span>OFDM / EQUALIZER</span>
+          <span>OFDM / ESTIMATION</span>
           <span class="sec-val" id="ofdm-state-tag">OFF</span>
         </div>
         <div class="ctrl-row">
@@ -124,12 +127,25 @@
             <button type="button" class="seg" data-val="ZF">ZF</button>
           </div>
         </div>
+        <div class="ctrl-row">
+          <span class="mini-lbl">CHANNEL EST (CSI)</span>
+          <div class="seg-grid seg-2" id="est-group" role="group" aria-label="OFDM channel estimation">
+            <button type="button" class="seg active" data-val="IDEAL">IDEAL</button>
+            <button type="button" class="seg" data-val="LS_PILOT_LINEAR">LS PILOT</button>
+          </div>
+        </div>
+        <div class="ctrl-row" id="pilot-row">
+          <span class="mini-lbl">COMB PILOT SPACING</span>
+          <div class="seg-grid seg-3" id="pilot-group" role="group" aria-label="Comb pilot spacing">
+            <button type="button" class="seg" data-val="4">4</button>
+            <button type="button" class="seg active" data-val="8">8</button>
+            <button type="button" class="seg" data-val="16">16</button>
+          </div>
+        </div>
       </div>
 
       <div class="rail-sec">
-        <div class="sec-hdr">
-          <span>ACQUISITION</span>
-        </div>
+        <div class="sec-hdr"><span>ACQUISITION</span></div>
         <div class="seed-row">
           <label for="seed-input">PRNG SEED</label>
           <input id="seed-input" type="number" min="0" max="999999" value="42" />
@@ -144,7 +160,7 @@
 
       <div class="rail-specs">
         <div><span>NORM</span><strong>Es = 1.00</strong></div>
-        <div><span>MAP</span><strong>GRAY</strong></div>
+        <div><span>MAP</span><strong>GRAY / MAX-LOG</strong></div>
         <div><span>CIR</span><strong>5-TAP [4 smp]</strong></div>
         <div><span>CONV</span><strong>R=1/2 K=3 [7,5]8</strong></div>
       </div>
@@ -171,7 +187,7 @@
             <span class="kpi-sub" id="kpi-evm-db">-- dB</span>
           </div>
           <div class="kpi-cell">
-            <span class="kpi-lbl">SPECTRAL EFF</span>
+            <span class="kpi-lbl">NET SPEC EFF</span>
             <strong class="kpi-val green" id="kpi-eff">--</strong>
             <span class="kpi-sub" id="kpi-fec">NONE</span>
           </div>
@@ -246,17 +262,115 @@
           <div><span>CODE RATE</span><strong id="meta-rate">1.0000</strong></div>
           <div><span>CFO</span><strong id="meta-cfo">0.000</strong></div>
           <div><span>PH NOISE</span><strong id="meta-pn">0.0 deg</strong></div>
-          <div><span>CH INFO</span><strong id="meta-chinfo">AWGN</strong></div>
-          <div><span>SEED</span><strong id="meta-seed">42</strong></div>
+          <div><span>CSI</span><strong id="meta-chinfo">AWGN</strong></div>
+          <div><span>EST NMSE</span><strong id="meta-nmse">N/A</strong></div>
         </div>
       </section>
 
-      <!-- TAB 2: BER / COMPARE -->
+      <!-- TAB 2: EYE / RRC PULSE SHAPING -->
+      <section id="tab-eye" class="tab-panel">
+        <div class="toolbar">
+          <div class="tb-group">
+            <label class="tb-lbl">ROLL-OFF &alpha;
+              <input id="eye-alpha" type="range" min="0.10" max="1.00" step="0.05" value="0.35" style="width:96px;" />
+              <span class="num-box" id="eye-alpha-val">0.35</span>
+            </label>
+            <label class="tb-lbl">SPS
+              <select id="eye-sps">
+                <option value="4">4</option>
+                <option value="8" selected>8</option>
+                <option value="12">12</option>
+              </select>
+            </label>
+            <label class="tb-lbl">SPAN
+              <select id="eye-span">
+                <option value="6">6 T</option>
+                <option value="8" selected>8 T</option>
+                <option value="10">10 T</option>
+              </select>
+            </label>
+            <label class="check-inline" for="eye-matched">
+              <input id="eye-matched" type="checkbox" checked />
+              <span>MATCHED RX RRC</span>
+            </label>
+          </div>
+          <div class="tb-group">
+            <button type="button" id="eye-run-btn" class="btn-primary sm">RUN EYE</button>
+            <button type="button" id="save-eye-btn" class="btn-flat sm">PNG</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip kpi-4">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">EYE OPENING</span>
+            <strong class="kpi-val green" id="eye-open">--</strong>
+            <span class="kpi-sub">P95-P5 vs ideal</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">SAMPLED EVM</span>
+            <strong class="kpi-val amber" id="eye-evm">--</strong>
+            <span class="kpi-sub" id="eye-evm-db">-- dB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">EXCESS BW</span>
+            <strong class="kpi-val cyan" id="eye-bw">--</strong>
+            <span class="kpi-sub">BW = (1+&alpha;)Rs/2</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FILTER CASCADE</span>
+            <strong class="kpi-val" id="eye-mode">RC MATCHED</strong>
+            <span class="kpi-sub" id="eye-cfg">sps=8 · span=8T</span>
+          </div>
+        </div>
+
+        <div class="iq-layout mt-gap">
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title">
+                <span class="ch-tag amber">EYE</span>
+                <span>2-SYMBOL EYE DIAGRAM (I-RAIL)</span>
+              </div>
+              <span class="cursor-readout" id="eye-cursor">t/T: --  A: --</span>
+            </div>
+            <div class="canvas-wrap sq">
+              <canvas id="eye-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="stack-panes">
+            <div class="pane">
+              <div class="pane-hdr">
+                <div class="pane-title">
+                  <span class="ch-tag green">IMP</span>
+                  <span>RRC (TX) vs RC (TX*RX) IMPULSE RESPONSE</span>
+                </div>
+              </div>
+              <div class="canvas-wrap half">
+                <canvas id="rrc-imp-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-hdr">
+                <div class="pane-title">
+                  <span class="ch-tag cyan">PSD</span>
+                  <span>PULSE-SHAPED WELCH PSD (dB/Hz)</span>
+                </div>
+              </div>
+              <div class="canvas-wrap half">
+                <canvas id="rrc-psd-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BER / COMPARE -->
       <section id="tab-ber" class="tab-panel">
         <div class="toolbar">
           <div class="tb-group">
             <label class="tb-lbl">SNR MIN<input id="ber-min" type="number" min="-4" max="20" step="1" value="0" /></label>
-            <label class="tb-lbl">MAX<input id="ber-max" type="number" min="2" max="30" step="1" value="16" /></label>
+            <label class="tb-lbl">MAX<input id="ber-max" type="number" min="2" max="30" step="1" value="14" /></label>
             <label class="tb-lbl">STEP<input id="ber-step" type="number" min="0.5" max="5" step="0.5" value="2" /></label>
             <label class="tb-lbl">BITS/PT<input id="ber-bits" type="number" min="2400" max="48000" step="1200" value="12000" /></label>
           </div>
@@ -272,7 +386,7 @@
           <div class="pane-hdr">
             <div class="pane-title">
               <span class="ch-tag amber">LOG</span>
-              <span id="ber-title">BER vs Eb/N0 WATERFALL (FEC COMPARISON)</span>
+              <span id="ber-title">BER vs Eb/N0 WATERFALL (HARD vs SOFT VITERBI)</span>
             </div>
             <div class="pane-tools">
               <span class="cursor-readout" id="ber-cursor">Eb/N0: --  BER: --</span>
@@ -282,10 +396,11 @@
             <canvas id="ber-canvas"></canvas>
           </div>
           <div class="legend-bar" id="ber-legend">
-            <span><i class="swatch cyan"></i> THEORY (UNCODED)</span>
-            <span><i class="swatch amber"></i> SIM UNCODED</span>
-            <span><i class="swatch slate"></i> SIM HAMMING (7,4)</span>
-            <span><i class="swatch green"></i> SIM VITERBI (2,1,3)</span>
+            <span><i class="swatch cyan"></i> THEORY</span>
+            <span><i class="swatch amber"></i> UNCODED</span>
+            <span><i class="swatch slate"></i> HAMMING (7,4)</span>
+            <span><i class="swatch green"></i> VITERBI HARD</span>
+            <span><i class="swatch magenta"></i> VITERBI SOFT (LLR)</span>
           </div>
         </div>
 
@@ -305,18 +420,19 @@
                   <th>THEORY</th>
                   <th>UNCODED</th>
                   <th>HAMMING (7,4)</th>
-                  <th>VITERBI (2,1,3)</th>
+                  <th>VITERBI HARD</th>
+                  <th>VITERBI SOFT</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td colspan="5" class="muted">No sweep acquired. Run FEC Sweep or Compare 4 Mods.</td></tr>
+                <tr><td colspan="6" class="muted">No sweep acquired. Run FEC Sweep or Compare 4 Mods.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: OFDM PAPR -->
+      <!-- TAB 4: OFDM PAPR -->
       <section id="tab-papr" class="tab-panel">
         <div class="toolbar">
           <div class="tb-group">
@@ -362,7 +478,7 @@
             <span class="kpi-sub" id="papr-meta-cfg">N=64 · 4x</span>
           </div>
           <div class="kpi-cell">
-            <span class="kpi-lbl">MAX SOFT-CLIPPED</span>
+            <span class="kpi-lbl">MAX CLIPPED</span>
             <strong class="kpi-val green" id="papr-clip-max">--</strong>
             <span class="kpi-sub" id="papr-clip-thr">thr: 7.0 dB</span>
           </div>
@@ -386,11 +502,94 @@
           </div>
         </div>
         <div class="note-strip">
-          NOTE: Zero-padded spectrum IFFT (oversampling factor &ge; 4) captures continuous-time inter-sample peaks missed by Nyquist-rate sampling. Amplitude clipping suppresses HPA backoff requirements at the expense of in-band EVM distortion and out-of-band spectral regrowth.
+          NOTE: Zero-padded spectrum IFFT (oversampling &ge; 4x) captures inter-sample analog peaks missed at Nyquist rate. Polar clipping lowers HPA backoff at the cost of in-band EVM and spectral regrowth.
         </div>
       </section>
 
-      <!-- TAB 4: TEXT LINK -->
+      <!-- TAB 5: RF LINK BUDGET CALCULATOR -->
+      <section id="tab-budget" class="tab-panel">
+        <div class="toolbar budget-bar">
+          <div class="tb-group">
+            <label class="tb-lbl">TX dBm<input id="lb-ptx" type="number" step="1" value="20" /></label>
+            <label class="tb-lbl">GTX dBi<input id="lb-gtx" type="number" step="0.5" value="2" /></label>
+            <label class="tb-lbl">GRX dBi<input id="lb-grx" type="number" step="0.5" value="2" /></label>
+            <label class="tb-lbl">FREQ GHz<input id="lb-freq" type="number" step="0.1" min="0.05" value="2.4" /></label>
+            <label class="tb-lbl">DIST km<input id="lb-dist" type="number" step="0.1" min="0.01" value="1.5" /></label>
+            <label class="tb-lbl">BW MHz<input id="lb-bw" type="number" step="1" min="0.1" value="20" /></label>
+            <label class="tb-lbl">NF dB<input id="lb-nf" type="number" step="0.5" min="0" value="5" /></label>
+            <label class="tb-lbl">LOSS dB<input id="lb-loss" type="number" step="0.5" min="0" value="2" /></label>
+            <label class="tb-lbl">BER
+              <select id="lb-ber">
+                <option value="0.001" selected>1e-3</option>
+                <option value="0.0001">1e-4</option>
+                <option value="0.00001">1e-5</option>
+              </select>
+            </label>
+          </div>
+          <div class="tb-group">
+            <button type="button" id="lb-calc-btn" class="btn-primary sm">CALC BUDGET</button>
+            <button type="button" id="lb-apply-btn" class="btn-flat sm">APPLY Eb/N0 &rarr; LAB</button>
+            <button type="button" id="save-lb-btn" class="btn-flat sm">PNG</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FSPL PATH LOSS</span>
+            <strong class="kpi-val" id="lb-fspl">--</strong>
+            <span class="kpi-sub" id="lb-eirp">EIRP -- dBm</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">RX POWER</span>
+            <strong class="kpi-val cyan" id="lb-prx">--</strong>
+            <span class="kpi-sub" id="lb-nfloor">NoiseFlr -- dBm</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">RECEIVED Eb/N0</span>
+            <strong class="kpi-val amber" id="lb-ebn0">--</strong>
+            <span class="kpi-sub" id="lb-snr">SNR -- dB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">REQUIRED Eb/N0</span>
+            <strong class="kpi-val slate" id="lb-req">--</strong>
+            <span class="kpi-sub" id="lb-gain">FEC gain -- dB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">LINK MARGIN</span>
+            <strong class="kpi-val green" id="lb-margin">--</strong>
+            <span class="kpi-sub" id="lb-status">--</span>
+          </div>
+        </div>
+
+        <div class="pane mt-gap">
+          <div class="pane-hdr">
+            <div class="pane-title">
+              <span class="ch-tag cyan">RF</span>
+              <span>LINK MARGIN &amp; RECEIVED Eb/N0 vs DISTANCE (LOG SCALE)</span>
+            </div>
+            <span class="cursor-readout" id="lb-cursor">d: -- km  Margin: -- dB</span>
+          </div>
+          <div class="canvas-wrap tall">
+            <canvas id="lb-canvas"></canvas>
+          </div>
+          <div class="legend-bar">
+            <span><i class="swatch amber"></i> RECEIVED Eb/N0 (dB)</span>
+            <span><i class="swatch green"></i> LINK MARGIN (dB)</span>
+            <span><i class="swatch red dashed"></i> 0 dB MARGIN THRESHOLD</span>
+          </div>
+        </div>
+
+        <div class="meta-bar">
+          <div><span>MAX RANGE</span><strong id="lb-range">-- km</strong></div>
+          <div><span>MAX RATE</span><strong id="lb-tput">-- Mbps</strong></div>
+          <div><span>kTB (N0)</span><strong id="lb-n0">-174.0 dBm/Hz</strong></div>
+          <div><span>MODULATION</span><strong id="lb-mod">QPSK</strong></div>
+          <div><span>FEC</span><strong id="lb-fec">NONE</strong></div>
+          <div><span>TARGET BER</span><strong id="lb-tber">1e-3</strong></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: TEXT LINK -->
       <section id="tab-text" class="tab-panel">
         <div class="toolbar">
           <input id="tx-text-input" class="text-in" type="text" maxlength="240" value="PHY_SYNC_FRAME // ENTC-304 // OK" aria-label="Payload text frame" />
@@ -450,7 +649,7 @@
         </div>
       </section>
 
-      <!-- TAB 5: IMAGE LINK -->
+      <!-- TAB 7: IMAGE LINK -->
       <section id="tab-image" class="tab-panel">
         <div class="toolbar">
           <div class="tb-group">

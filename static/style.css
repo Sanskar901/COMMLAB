@@ -174,7 +174,7 @@ body {
 }
 
 .rail-sec {
-  padding: 10px 12px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -237,7 +237,7 @@ body {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  padding: 6px 4px;
+  padding: 4px 4px;
   cursor: pointer;
   text-align: center;
   white-space: nowrap;
@@ -287,8 +287,34 @@ body {
   margin-left: auto;
 }
 
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.check-inline input {
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.budget-bar .tb-lbl input {
+  width: 56px;
+}
+
+.rail-sec.disabled .ctrl-row.dim {
+  opacity: 0.45;
+}
+
 .ctrl-row {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .ctrl-row:first-of-type {
@@ -655,13 +681,15 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .meta-bar div {
-  padding: 6px 9px;
+  padding: 6px 8px;
   border-right: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 10px;
+  white-space: nowrap;
 }
 
 .meta-bar div:last-child {
