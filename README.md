@@ -1,4 +1,4 @@
-# CommLab — Baseband PHY & OFDM Signal Analyzer (REV 3.0)
+# CommLab — Baseband PHY & OFDM Signal Analyzer 
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46b97d?logo=render&logoColor=white)](https://commlab-l3ud.onrender.com)
 [![CI](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml)
