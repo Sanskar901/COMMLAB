@@ -183,6 +183,7 @@ def main() -> None:
     # 11. FastAPI v3.0 endpoint checks
     client = TestClient(api_app.app)
     assert client.get("/").status_code == 200
+    assert client.head("/").status_code == 200
     health = client.get("/api/health").json()
     assert health["ok"] is True and health["version"] == "3.0.0"
     assert "CONV_VITERBI_SOFT" in health["fec_modes"]

@@ -125,7 +125,7 @@ class TextTxReq(BaseModel):
     seed: int | None = Field(default=42, ge=0, le=999999)
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
 

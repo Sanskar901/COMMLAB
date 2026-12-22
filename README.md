@@ -1,9 +1,12 @@
 # CommLab — Baseband PHY & OFDM Signal Analyzer (REV 3.0)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46b97d?logo=render&logoColor=white)](https://commlab-l3ud.onrender.com)
 [![CI](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanskar901/COMMLAB/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-e5a93b)
+
+**Live Analyzer:** https://commlab-l3ud.onrender.com *(free tier may take ~30s on cold wake-up)*
 
 Zero-hardware, software-only **Digital Modulation, FEC, Pulse Shaping, RF Link Budget & OFDM Signal Analyzer** built with **Python (`NumPy` + `SciPy`)**, **FastAPI**, and zero-dependency high-DPI **HTML5 Canvas** plots styled after a benchtop signal analyzer.
 
