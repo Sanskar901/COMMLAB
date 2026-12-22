@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMMLAB // Baseband PHY &amp; OFDM Signal Analyzer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="model-id">COMMLAB</span>
+      <span class="model-sep"></span>
+      <span class="model-sub">BB-PHY / OFDM ANALYZER</span>
+      <span class="rev-tag">REV 2.0</span>
+      <span class="active-cfg" id="header-cfg">QPSK · AWGN · NONE · 10.0 dB</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Analyzer modes">
+      <button type="button" class="tab active" data-tab="iq" role="tab" aria-selected="true">IQ / PSD</button>
+      <button type="button" class="tab" data-tab="ber" role="tab" aria-selected="false">BER / COMPARE</button>
+      <button type="button" class="tab" data-tab="papr" role="tab" aria-selected="false">OFDM PAPR</button>
+      <button type="button" class="tab" data-tab="text" role="tab" aria-selected="false">TEXT LINK</button>
+      <button type="button" class="tab" data-tab="image" role="tab" aria-selected="false">IMAGE LINK</button>
+    </nav>
+  </header>
+
+  <div class="shell">
+    <!-- Left Instrument Parameter Rail -->
+    <aside class="rail" aria-label="RF Link Configuration">
+      <div class="rail-sec">
+        <div class="sec-hdr">
+          <span>MODULATION</span>
+          <span class="sec-val" id="rail-bps">2 b/sym</span>
+        </div>
+        <div class="seg-grid seg-2" id="mod-group" role="group" aria-label="Modulation scheme">
+          <button type="button" class="seg" data-val="BPSK">BPSK</button>
+          <button type="button" class="seg active" data-val="QPSK">QPSK</button>
+          <button type="button" class="seg" data-val="16-QAM">16-QAM</button>
+          <button type="button" class="seg" data-val="64-QAM">64-QAM</button>
+        </div>
+      </div>
+
+      <div class="rail-sec">
+        <div class="sec-hdr">
+          <span>CHANNEL MODEL</span>
+          <span class="sec-val" id="rail-ch-tag">LIN</span>
+        </div>
+        <div class="seg-grid seg-3" id="ch-group" role="group" aria-label="Channel model">
+          <button type="button" class="seg active" data-val="AWGN">AWGN</button>
+          <button type="button" class="seg" data-val="RAYLEIGH">RAYL</button>
+          <button type="button" class="seg" data-val="OFDM_MULTIPATH">OFDM</button>
+        </div>
+      </div>
+
+      <div class="rail-sec">
+        <div class="sec-hdr">
+          <span>FEC CODING</span>
+          <span class="sec-val" id="rail-rate">R=1.00</span>
+        </div>
+        <div class="seg-grid seg-3" id="fec-group" role="group" aria-label="Forward error correction">
+          <button type="button" class="seg active" data-val="NONE">NONE</button>
+          <button type="button" class="seg" data-val="HAMMING74">HAM 7,4</button>
+          <button type="button" class="seg" data-val="CONV_VITERBI">VIT K=3</button>
+        </div>
+        <label class="check-row" for="intl-toggle">
+          <input id="intl-toggle" type="checkbox" />
+          <span>BLOCK INTERLEAVER</span>
+          <span class="sec-val">16 COL</span>
+        </label>
+      </div>
+
+      <div class="rail-sec">
+        <div class="sec-hdr">
+          <span>RF / IMPAIRMENTS</span>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl">
+            <label for="snr-slider">Eb / N0</label>
+            <span class="num-box" id="snr-val">10.0 dB</span>
+          </div>
+          <input id="snr-slider" type="range" min="-2" max="24" step="0.5" value="10" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl">
+            <label for="cfo-slider">CFO (df / fs)</label>
+            <span class="num-box" id="cfo-val">+0.000</span>
+          </div>
+          <input id="cfo-slider" type="range" min="-0.020" max="0.020" step="0.001" value="0" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl">
+            <label for="pn-slider">LO PHASE NOISE</label>
+            <span class="num-box" id="pn-val">0.0 deg</span>
+          </div>
+          <input id="pn-slider" type="range" min="0" max="12" step="0.5" value="0" />
+        </div>
+      </div>
+
+      <div class="rail-sec ofdm-sec disabled" id="ofdm-sec">
+        <div class="sec-hdr">
+          <span>OFDM / EQUALIZER</span>
+          <span class="sec-val" id="ofdm-state-tag">OFF</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="mini-lbl">FFT SIZE (N)</span>
+          <div class="seg-grid seg-3" id="ofdm-n-group" role="group" aria-label="OFDM FFT size">
+            <button type="button" class="seg active" data-val="64">64</button>
+            <button type="button" class="seg" data-val="128">128</button>
+            <button type="button" class="seg" data-val="256">256</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl">
+            <label for="cp-slider">CYCLIC PREFIX</label>
+            <span class="num-box" id="cp-val">16 smp</span>
+          </div>
+          <input id="cp-slider" type="range" min="0" max="32" step="2" value="16" />
+          <div class="isi-inline hidden" id="isi-inline">ISI RISK: CP &lt; DELAY SPREAD (4 SMP)</div>
+        </div>
+        <div class="ctrl-row">
+          <span class="mini-lbl">1-TAP EQUALIZER</span>
+          <div class="seg-grid seg-2" id="eq-group" role="group" aria-label="OFDM Equalizer">
+            <button type="button" class="seg active" data-val="MMSE">MMSE</button>
+            <button type="button" class="seg" data-val="ZF">ZF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-sec">
+        <div class="sec-hdr">
+          <span>ACQUISITION</span>
+        </div>
+        <div class="seed-row">
+          <label for="seed-input">PRNG SEED</label>
+          <input id="seed-input" type="number" min="0" max="999999" value="42" />
+          <button type="button" id="rnd-seed-btn" class="btn-flat xs" title="Randomize seed">RND</button>
+        </div>
+        <div class="acq-btns">
+          <button type="button" id="run-btn" class="btn-primary">SINGLE</button>
+          <button type="button" id="quick-sweep-btn" class="btn-flat">SWEEP</button>
+          <button type="button" id="reset-btn" class="btn-flat">RESET</button>
+        </div>
+      </div>
+
+      <div class="rail-specs">
+        <div><span>NORM</span><strong>Es = 1.00</strong></div>
+        <div><span>MAP</span><strong>GRAY</strong></div>
+        <div><span>CIR</span><strong>5-TAP [4 smp]</strong></div>
+        <div><span>CONV</span><strong>R=1/2 K=3 [7,5]8</strong></div>
+      </div>
+    </aside>
+
+    <!-- Main Analyzer Stage -->
+    <main class="stage">
+      <!-- TAB 1: IQ / PSD -->
+      <section id="tab-iq" class="tab-panel active">
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MEASURED BER</span>
+            <strong class="kpi-val amber" id="kpi-ber">--</strong>
+            <span class="kpi-sub" id="kpi-biterr">0 / 0 bits</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">THEORETICAL BER</span>
+            <strong class="kpi-val cyan" id="kpi-theo">--</strong>
+            <span class="kpi-sub" id="kpi-channel">AWGN</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">RMS EVM</span>
+            <strong class="kpi-val" id="kpi-evm">--</strong>
+            <span class="kpi-sub" id="kpi-evm-db">-- dB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">SPECTRAL EFF</span>
+            <strong class="kpi-val green" id="kpi-eff">--</strong>
+            <span class="kpi-sub" id="kpi-fec">NONE</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FEC CORRECTED</span>
+            <strong class="kpi-val slate" id="kpi-corr">0</strong>
+            <span class="kpi-sub" id="kpi-sym-cnt">0 syms</span>
+          </div>
+        </div>
+
+        <div class="iq-layout">
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title">
+                <span class="ch-tag amber">CH1</span>
+                <span>I / Q CONSTELLATION</span>
+              </div>
+              <div class="pane-tools">
+                <span class="cursor-readout" id="iq-cursor">I: --  Q: --  |r|: --</span>
+                <button type="button" class="btn-flat xs" id="save-iq-btn">PNG</button>
+              </div>
+            </div>
+            <div class="canvas-wrap sq">
+              <canvas id="const-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="stack-panes">
+            <div class="pane">
+              <div class="pane-hdr">
+                <div class="pane-title">
+                  <span class="ch-tag cyan">CH2</span>
+                  <span>WELCH PSD (dB/Hz)</span>
+                </div>
+                <div class="pane-tools">
+                  <span class="cursor-readout" id="psd-cursor">f/fs: --  P: --</span>
+                  <button type="button" class="btn-flat xs" id="save-psd-btn">PNG</button>
+                </div>
+              </div>
+              <div class="canvas-wrap half">
+                <canvas id="psd-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-hdr">
+                <div class="pane-title">
+                  <span class="ch-tag green">CH3</span>
+                  <span id="ofdm-pane-title">OFDM TIME |x[n]| / |H(k)|</span>
+                </div>
+                <div class="pane-tools">
+                  <div class="inline-seg" id="ofdm-view-group">
+                    <button type="button" class="seg xs active" data-val="both">SPLIT</button>
+                    <button type="button" class="seg xs" data-val="time">|x[n]|</button>
+                    <button type="button" class="seg xs" data-val="freq">|H(k)|</button>
+                  </div>
+                  <button type="button" class="btn-flat xs" id="save-ofdm-btn">PNG</button>
+                </div>
+              </div>
+              <div class="isi-banner hidden" id="isi-banner">
+                ISI ACTIVE: Cyclic Prefix length is shorter than 5-tap CIR delay spread (4 samples). Inter-symbol leakage degrades EVM.
+              </div>
+              <div class="canvas-wrap half">
+                <canvas id="ofdm-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta-bar" id="iq-meta-bar">
+          <div><span>Es/N0</span><strong id="meta-esn0">-- dB</strong></div>
+          <div><span>CODE RATE</span><strong id="meta-rate">1.0000</strong></div>
+          <div><span>CFO</span><strong id="meta-cfo">0.000</strong></div>
+          <div><span>PH NOISE</span><strong id="meta-pn">0.0 deg</strong></div>
+          <div><span>CH INFO</span><strong id="meta-chinfo">AWGN</strong></div>
+          <div><span>SEED</span><strong id="meta-seed">42</strong></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BER / COMPARE -->
+      <section id="tab-ber" class="tab-panel">
+        <div class="toolbar">
+          <div class="tb-group">
+            <label class="tb-lbl">SNR MIN<input id="ber-min" type="number" min="-4" max="20" step="1" value="0" /></label>
+            <label class="tb-lbl">MAX<input id="ber-max" type="number" min="2" max="30" step="1" value="16" /></label>
+            <label class="tb-lbl">STEP<input id="ber-step" type="number" min="0.5" max="5" step="0.5" value="2" /></label>
+            <label class="tb-lbl">BITS/PT<input id="ber-bits" type="number" min="2400" max="48000" step="1200" value="12000" /></label>
+          </div>
+          <div class="tb-group">
+            <button type="button" id="ber-run-btn" class="btn-primary sm">RUN FEC SWEEP</button>
+            <button type="button" id="ber-cmp-btn" class="btn-flat sm">COMPARE 4 MODS</button>
+            <button type="button" id="ber-csv-btn" class="btn-flat sm" disabled>EXPORT CSV</button>
+            <button type="button" id="save-ber-btn" class="btn-flat sm">PNG</button>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-hdr">
+            <div class="pane-title">
+              <span class="ch-tag amber">LOG</span>
+              <span id="ber-title">BER vs Eb/N0 WATERFALL (FEC COMPARISON)</span>
+            </div>
+            <div class="pane-tools">
+              <span class="cursor-readout" id="ber-cursor">Eb/N0: --  BER: --</span>
+            </div>
+          </div>
+          <div class="canvas-wrap tall">
+            <canvas id="ber-canvas"></canvas>
+          </div>
+          <div class="legend-bar" id="ber-legend">
+            <span><i class="swatch cyan"></i> THEORY (UNCODED)</span>
+            <span><i class="swatch amber"></i> SIM UNCODED</span>
+            <span><i class="swatch slate"></i> SIM HAMMING (7,4)</span>
+            <span><i class="swatch green"></i> SIM VITERBI (2,1,3)</span>
+          </div>
+        </div>
+
+        <div class="pane mt-gap">
+          <div class="pane-hdr">
+            <div class="pane-title">
+              <span class="ch-tag cyan">TBL</span>
+              <span>SWEEP TELEMETRY LOG</span>
+            </div>
+            <span class="sec-val" id="ber-elapsed">-- ms</span>
+          </div>
+          <div class="tbl-wrap">
+            <table id="ber-table">
+              <thead>
+                <tr>
+                  <th>Eb/N0 (dB)</th>
+                  <th>THEORY</th>
+                  <th>UNCODED</th>
+                  <th>HAMMING (7,4)</th>
+                  <th>VITERBI (2,1,3)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="5" class="muted">No sweep acquired. Run FEC Sweep or Compare 4 Mods.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: OFDM PAPR -->
+      <section id="tab-papr" class="tab-panel">
+        <div class="toolbar">
+          <div class="tb-group">
+            <label class="tb-lbl">N_FFT
+              <select id="papr-n">
+                <option value="64" selected>64</option>
+                <option value="128">128</option>
+                <option value="256">256</option>
+              </select>
+            </label>
+            <label class="tb-lbl">SYMBOLS<input id="papr-syms" type="number" min="100" max="1000" step="100" value="400" /></label>
+            <label class="tb-lbl">OVERSAMPLE
+              <select id="papr-ov">
+                <option value="1">1x</option>
+                <option value="2">2x</option>
+                <option value="4" selected>4x</option>
+                <option value="8">8x</option>
+              </select>
+            </label>
+            <label class="tb-lbl">CLIP (dB)<input id="papr-clip" type="number" min="3.0" max="12.0" step="0.5" value="7.0" /></label>
+          </div>
+          <div class="tb-group">
+            <button type="button" id="papr-run-btn" class="btn-primary sm">COMPUTE CCDF</button>
+            <button type="button" id="papr-csv-btn" class="btn-flat sm" disabled>EXPORT CSV</button>
+            <button type="button" id="save-papr-btn" class="btn-flat sm">PNG</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip kpi-4">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MEAN PAPR</span>
+            <strong class="kpi-val" id="papr-mean">--</strong>
+            <span class="kpi-sub">unclipped</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">P99 PAPR (10^-2)</span>
+            <strong class="kpi-val amber" id="papr-p99">--</strong>
+            <span class="kpi-sub">1% exceedance</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MAX UNCLIPPED</span>
+            <strong class="kpi-val red" id="papr-max">--</strong>
+            <span class="kpi-sub" id="papr-meta-cfg">N=64 · 4x</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MAX SOFT-CLIPPED</span>
+            <strong class="kpi-val green" id="papr-clip-max">--</strong>
+            <span class="kpi-sub" id="papr-clip-thr">thr: 7.0 dB</span>
+          </div>
+        </div>
+
+        <div class="pane mt-gap">
+          <div class="pane-hdr">
+            <div class="pane-title">
+              <span class="ch-tag amber">CCDF</span>
+              <span>OFDM PAPR COMPLEMENTARY CDF — Pr[PAPR &gt; PAPR0]</span>
+            </div>
+            <span class="cursor-readout" id="papr-cursor">PAPR0: -- dB  Pr: --</span>
+          </div>
+          <div class="canvas-wrap tall">
+            <canvas id="papr-canvas"></canvas>
+          </div>
+          <div class="legend-bar">
+            <span><i class="swatch amber"></i> UNCLIPPED OFDM</span>
+            <span><i class="swatch green"></i> AMPLITUDE-CLIPPED OFDM</span>
+            <span><i class="swatch red dashed"></i> CLIP THRESHOLD (dB)</span>
+          </div>
+        </div>
+        <div class="note-strip">
+          NOTE: Zero-padded spectrum IFFT (oversampling factor &ge; 4) captures continuous-time inter-sample peaks missed by Nyquist-rate sampling. Amplitude clipping suppresses HPA backoff requirements at the expense of in-band EVM distortion and out-of-band spectral regrowth.
+        </div>
+      </section>
+
+      <!-- TAB 4: TEXT LINK -->
+      <section id="tab-text" class="tab-panel">
+        <div class="toolbar">
+          <input id="tx-text-input" class="text-in" type="text" maxlength="240" value="PHY_SYNC_FRAME // ENTC-304 // OK" aria-label="Payload text frame" />
+          <div class="tb-group">
+            <button type="button" class="btn-flat sm preset-btn" data-txt="PHY_SYNC_FRAME // ENTC-304 // OK">SYNC</button>
+            <button type="button" class="btn-flat sm preset-btn" data-txt="0xA55A DE-BEEF SEQ=0142 CRC=OK">HEX</button>
+            <button type="button" id="tx-text-btn" class="btn-primary sm">TX FRAME</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip kpi-4">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">BIT ERRORS</span>
+            <strong class="kpi-val red" id="txt-err">--</strong>
+            <span class="kpi-sub" id="txt-bits">0 bits</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MEASURED BER</span>
+            <strong class="kpi-val amber" id="txt-ber">--</strong>
+            <span class="kpi-sub" id="txt-fec">NONE</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FEC CORRECTED</span>
+            <strong class="kpi-val green" id="txt-corr">--</strong>
+            <span class="kpi-sub">decoder ops</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FRAME CHECK</span>
+            <strong class="kpi-val cyan" id="txt-status">--</strong>
+            <span class="kpi-sub">UTF-8 exact</span>
+          </div>
+        </div>
+
+        <div class="io-grid mt-gap">
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title"><span class="ch-tag cyan">TX</span><span>TRANSMITTED BUFFER</span></div>
+              <span class="sec-val" id="tx-len">0 B</span>
+            </div>
+            <pre class="buf-out" id="tx-out">--</pre>
+          </div>
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title"><span class="ch-tag amber">RX</span><span>RECOVERED BUFFER</span></div>
+              <span class="sec-val" id="rx-len">0 B</span>
+            </div>
+            <pre class="buf-out" id="rx-out">--</pre>
+          </div>
+        </div>
+
+        <div class="pane mt-gap">
+          <div class="pane-hdr">
+            <div class="pane-title"><span class="ch-tag red">DIFF</span><span>BIT ERROR MATRIX (FIRST 192 BITS)</span></div>
+            <span class="sec-val">RED = BIT FLIP</span>
+          </div>
+          <div id="bit-diff-view" class="bit-matrix muted">Transmit a frame to inspect bit-level channel errors.</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: IMAGE LINK -->
+      <section id="tab-image" class="tab-panel">
+        <div class="toolbar">
+          <div class="tb-group">
+            <label class="file-btn">
+              LOAD IMAGE (MAX 4 MB)
+              <input id="tx-img-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            </label>
+            <span class="file-name" id="img-file-name">DEFAULT: SMPTE CALIBRATION PATTERN (64x64)</span>
+          </div>
+          <div class="tb-group">
+            <button type="button" id="tx-img-clear" class="btn-flat sm">USE DEFAULT</button>
+            <button type="button" id="tx-img-btn" class="btn-primary sm">TX IMAGE</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip kpi-4">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">PSNR</span>
+            <strong class="kpi-val green" id="img-psnr">--</strong>
+            <span class="kpi-sub">dB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">MEASURED BER</span>
+            <strong class="kpi-val amber" id="img-ber">--</strong>
+            <span class="kpi-sub" id="img-bits">0 bits</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">BIT ERRORS</span>
+            <strong class="kpi-val red" id="img-err">--</strong>
+            <span class="kpi-sub" id="img-dim">64x64 RGB</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">FEC CORRECTED</span>
+            <strong class="kpi-val cyan" id="img-corr">--</strong>
+            <span class="kpi-sub" id="img-fec">NONE</span>
+          </div>
+        </div>
+
+        <div class="img-grid mt-gap">
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title"><span class="ch-tag cyan">TX</span><span>REFERENCE FRAME</span></div>
+              <span class="sec-val">64x64 RGB8</span>
+            </div>
+            <div class="img-stage">
+              <img id="img-tx-preview" alt="Transmitted reference image" />
+            </div>
+          </div>
+          <div class="pane">
+            <div class="pane-hdr">
+              <div class="pane-title"><span class="ch-tag amber">RX</span><span>DEMODULATED FRAME</span></div>
+              <span class="sec-val" id="img-rx-meta">AWAITING TX</span>
+            </div>
+            <div class="img-stage">
+              <img id="img-rx-preview" alt="Received demodulated image" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <div class="sb-item"><i class="led ready" id="sb-led"></i><span id="sb-state">READY</span></div>
+    <div class="sb-item"><span>SEED</span><strong id="sb-seed">42</strong></div>
+    <div class="sb-item"><span>Es</span><strong>1.00</strong></div>
+    <div class="sb-item"><span>EFF</span><strong id="sb-eff">2.000 b/s/Hz</strong></div>
+    <div class="sb-item"><span>EXEC</span><strong id="sb-time">-- ms</strong></div>
+    <div class="sb-item"><span>ISI</span><strong id="sb-isi">OK</strong></div>
+    <div class="sb-item sb-right"><span>BACKEND: NUMPY / SCIPY / FASTAPI</span></div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
